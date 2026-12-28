@@ -19,9 +19,32 @@ import { ArchitecturalViewport } from "./components/ArchitecturalViewport";
 import { ConfigurePanel } from "./components/ConfigurePanel";
 import { QuotePanel } from "./components/QuotePanel";
 import { CrmWordPressPanel } from "./components/CrmWordPressPanel";
+import { AboutGuide } from "./components/AboutGuide";
+
+const TAB_IDS: readonly ActiveTab[] = ["configure", "quote", "crm", "about"];
+
+function tabFromHash(hash: string): ActiveTab | null {
+  const id = hash.replace(/^#/, "") as ActiveTab;
+  return TAB_IDS.includes(id) ? id : null;
+}
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("configure");
+  const [activeTab, setActiveTabState] = useState<ActiveTab>(() =>
+    typeof window !== "undefined"
+      ? tabFromHash(window.location.hash) ?? "configure"
+      : "configure"
+  );
+
+  // Keep the tab in the URL hash so #about is linkable, preserving UTM query params.
+  const setActiveTab = (tab: ActiveTab) => {
+    setActiveTabState(tab);
+    if (typeof window === "undefined") return;
+    const hash = tab === "configure" ? "" : `#${tab}`;
+    const next = `${window.location.pathname}${window.location.search}${hash}`;
+    if (tab === "configure" && !window.location.hash) return;
+    window.history.replaceState(window.history.state, "", next);
+    window.scrollTo({ top: 0 });
+  };
   const [config, setConfig] = useState<StructureConfig>(DEFAULT_CONFIG);
   const [leads, setLeads] = useState<CrmLeadRecord[]>(() => createSeedLeads());
   const [selectedLeadId, setSelectedLeadId] = useState<string>(
@@ -47,8 +70,15 @@ export const App: React.FC = () => {
         )
       );
     };
+    const syncTabFromHash = () => {
+      setActiveTabState(tabFromHash(window.location.hash) ?? "configure");
+    };
     window.addEventListener("popstate", syncFromUrl);
-    return () => window.removeEventListener("popstate", syncFromUrl);
+    window.addEventListener("hashchange", syncTabFromHash);
+    return () => {
+      window.removeEventListener("popstate", syncFromUrl);
+      window.removeEventListener("hashchange", syncTabFromHash);
+    };
   }, []);
 
   const estimate = useMemo(() => computeEstimate(config), [config]);
@@ -61,8 +91,8 @@ export const App: React.FC = () => {
     setActivePreset(preset);
     const query = CAMPAIGN_PRESETS[preset].query;
     const nextUrl = query
-      ? `${window.location.pathname}?${query}`
-      : window.location.pathname;
+      ? `${window.location.pathname}?${query}${window.location.hash}`
+      : `${window.location.pathname}${window.location.hash}`;
     window.history.replaceState({}, "", nextUrl);
     setAttribution(buildCampaignAttribution(preset, window.location.pathname));
   };
@@ -89,13 +119,16 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="app-shell">
+    <div className={activeTab === "about" ? "app-shell about-mode" : "app-shell"}>
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
         leadCount={leads.length}
       />
 
+      {activeTab === "about" ? (
+        <AboutGuide onNavigate={setActiveTab} />
+      ) : (
       <main className="showroom-layout">
         <ArchitecturalViewport config={config} estimate={estimate} />
 
@@ -138,6 +171,7 @@ export const App: React.FC = () => {
           </div>
         </aside>
       </main>
+      )}
     </div>
   );
 };

@@ -8,7 +8,7 @@ export type LoadZoneId = "standard" | "coastal-130" | "heavy-snow";
 
 export type CameraPreset = "three-quarter" | "front" | "top";
 
-export type ActiveTab = "configure" | "quote" | "crm";
+export type ActiveTab = "configure" | "quote" | "crm" | "about";
 
 export type ProjectTimeline =
   | "immediate"

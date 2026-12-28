@@ -66,6 +66,15 @@ export const Header: React.FC<HeaderProps> = ({
           CRM &amp; WP
           <span className="nav-count">{leadCount}</span>
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "about"}
+          className={activeTab === "about" ? "nav-pill active" : "nav-pill"}
+          onClick={() => onTabChange("about")}
+        >
+          About
+        </button>
       </nav>
     </header>
   );
