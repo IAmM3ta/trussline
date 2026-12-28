@@ -1,17 +1,24 @@
 import React from "react";
-import type { ActiveTab } from "../types/trussline";
+import type { ActiveTab, AppMode } from "../types/trussline";
+import { BRAND } from "../config/brand";
 
 interface HeaderProps {
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
   leadCount: number;
+  mode: AppMode;
+  customTitle?: string;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onTabChange,
   leadCount,
+  mode,
+  customTitle,
 }) => {
+  const isWordPress = mode === "wordpress";
+
   return (
     <header className="site-header">
       <div className="brand-cluster">
@@ -33,8 +40,8 @@ export const Header: React.FC<HeaderProps> = ({
           />
           <circle cx="16" cy="10" r="2.2" fill="#9A6E3A" />
         </svg>
-        <span className="brand-wordmark">Trussline</span>
-        <span className="brand-pill">Prototype</span>
+        <span className="brand-wordmark">{customTitle || BRAND.name}</span>
+        {!isWordPress && <span className="brand-pill">Prototype</span>}
       </div>
 
       <nav className="header-tabs" role="tablist" aria-label="Showroom views">
@@ -54,27 +61,31 @@ export const Header: React.FC<HeaderProps> = ({
           className={activeTab === "quote" ? "nav-pill active" : "nav-pill"}
           onClick={() => onTabChange("quote")}
         >
-          Quote
+          {isWordPress ? "Request Quote" : "Quote"}
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "crm"}
-          className={activeTab === "crm" ? "nav-pill active" : "nav-pill"}
-          onClick={() => onTabChange("crm")}
-        >
-          CRM &amp; WP
-          <span className="nav-count">{leadCount}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "about"}
-          className={activeTab === "about" ? "nav-pill active" : "nav-pill"}
-          onClick={() => onTabChange("about")}
-        >
-          About
-        </button>
+        {!isWordPress && (
+          <>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "crm"}
+              className={activeTab === "crm" ? "nav-pill active" : "nav-pill"}
+              onClick={() => onTabChange("crm")}
+            >
+              CRM &amp; WP
+              <span className="nav-count">{leadCount}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "about"}
+              className={activeTab === "about" ? "nav-pill active" : "nav-pill"}
+              onClick={() => onTabChange("about")}
+            >
+              About
+            </button>
+          </>
+        )}
       </nav>
     </header>
   );

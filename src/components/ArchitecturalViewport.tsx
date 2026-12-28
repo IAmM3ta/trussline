@@ -7,8 +7,8 @@ import type {
   EngineeringEstimate,
   StructureConfig,
 } from "../types/trussline";
-import { getFinishMeta, getGlazingMeta } from "../lib/catalog";
-import { formatCompactCurrency } from "../lib/estimator";
+import { getFinishMeta, getGlazingMeta, getLoadZoneMeta } from "../lib/catalog";
+import { formatCompactCurrency, formatCurrency } from "../lib/estimator";
 import {
   FT_TO_METERS,
   type StudioMaterialPalette,
@@ -20,15 +20,35 @@ interface ArchitecturalViewportProps {
   estimate: EngineeringEstimate;
 }
 
+function disposeMaterial(mat: THREE.Material) {
+  const record = mat as unknown as Record<string, unknown>;
+  for (const key of [
+    "map",
+    "normalMap",
+    "roughnessMap",
+    "metalnessMap",
+    "aoMap",
+    "emissiveMap",
+    "alphaMap",
+    "envMap",
+  ]) {
+    const tex = record[key];
+    if (tex instanceof THREE.Texture) {
+      tex.dispose();
+    }
+  }
+  mat.dispose();
+}
+
 function disposeGroup(group: THREE.Group) {
   group.traverse((obj) => {
     if (obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments) {
       obj.geometry?.dispose();
       const mat = obj.material;
       if (Array.isArray(mat)) {
-        mat.forEach((m) => m.dispose());
+        mat.forEach(disposeMaterial);
       } else if (mat) {
-        mat.dispose();
+        disposeMaterial(mat);
       }
     }
   });
@@ -110,6 +130,7 @@ export const ArchitecturalViewport: React.FC<ArchitecturalViewportProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [cameraPreset, setCameraPreset] =
     useState<CameraPreset>("three-quarter");
+  const [webglFailed, setWebglFailed] = useState(false);
 
   const sceneRef = useRef<{
     scene: THREE.Scene;
@@ -160,6 +181,23 @@ export const ArchitecturalViewport: React.FC<ArchitecturalViewportProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance",
+      });
+      if (!renderer.getContext()) {
+        throw new Error("WebGL context unavailable");
+      }
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
+
+    setWebglFailed(false);
+
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xeae7e0);
     scene.fog = new THREE.Fog(0xeae7e0, 26, 68);
@@ -168,17 +206,28 @@ export const ArchitecturalViewport: React.FC<ArchitecturalViewportProps> = ({
     const height = container.clientHeight || 500;
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 140);
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false,
-      powerPreference: "high-performance",
-    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    // Expose read-only memory telemetry on canvas for automated leak verification.
+    (
+      renderer.domElement as HTMLCanvasElement & {
+        __trusslineGetMemory?: () => {
+          geometries: number;
+          textures: number;
+          programs: number;
+        };
+      }
+    ).__trusslineGetMemory = () => ({
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+      programs: renderer.info.programs?.length ?? 0,
+    });
+
     container.appendChild(renderer.domElement);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -212,14 +261,13 @@ export const ArchitecturalViewport: React.FC<ArchitecturalViewportProps> = ({
     rimLight.position.set(-10, 9, -8);
     scene.add(rimLight);
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(140, 140),
-      new THREE.MeshStandardMaterial({
-        color: 0xeae7e0,
-        roughness: 0.96,
-        metalness: 0.0,
-      })
-    );
+    const floorGeo = new THREE.PlaneGeometry(140, 140);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0xeae7e0,
+      roughness: 0.96,
+      metalness: 0.0,
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.181;
     floor.receiveShadow = true;
@@ -295,9 +343,21 @@ export const ArchitecturalViewport: React.FC<ArchitecturalViewportProps> = ({
       resizeObserver.disconnect();
       controls.removeEventListener("start", onControlStart);
       controls.dispose();
+
       disposeGroup(structureGroup);
+      floorGeo.dispose();
+      floorMat.dispose();
+      if (keyLight.shadow.map) {
+        keyLight.shadow.map.dispose();
+      }
       envRT.dispose();
+      scene.environment = null;
+      scene.clear();
+
+      renderer.renderLists.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
+
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
@@ -328,6 +388,69 @@ export const ArchitecturalViewport: React.FC<ArchitecturalViewportProps> = ({
   }, [cameraPreset, config.structure]);
 
   const activeModule = productRegistry.get(config.structure);
+  const finishMeta = getFinishMeta(config.finish);
+  const glazingMeta = getGlazingMeta(config.glazing);
+  const loadZoneMeta = getLoadZoneMeta(config.loadZone);
+
+  if (webglFailed) {
+    return (
+      <section
+        className="viewport-stage viewport-fallback"
+        aria-label="Architectural Specification Preview (WebGL unavailable)"
+      >
+        <div className="viewport-fallback-card">
+          <div className="viewport-fallback-kicker">
+            3D Preview Unavailable (WebGL Disabled)
+          </div>
+          <h2 className="viewport-fallback-title">{activeModule.label}</h2>
+          <p className="viewport-fallback-desc">
+            Your browser does not have an active WebGL context. All parametric
+            sizing, pricing, and quote submission controls remain fully active.
+          </p>
+          <dl className="viewport-fallback-grid">
+            <div>
+              <dt>Spec Code</dt>
+              <dd className="mono">{estimate.specCode}</dd>
+            </div>
+            <div>
+              <dt>Dimensions</dt>
+              <dd className="mono">
+                {config.widthFt}&apos; W x {config.depthFt}&apos; D x{" "}
+                {config.heightFt}&apos; H
+              </dd>
+            </div>
+            <div>
+              <dt>Coverage</dt>
+              <dd className="mono">{estimate.coverageSqFt} sq ft</dd>
+            </div>
+            <div>
+              <dt>Glazing Units</dt>
+              <dd className="mono">
+                {estimate.glassPanelCount} units ({estimate.bayCount} bays)
+              </dd>
+            </div>
+            <div>
+              <dt>Finish / Glazing</dt>
+              <dd>
+                {finishMeta.label} / {glazingMeta.label}
+              </dd>
+            </div>
+            <div>
+              <dt>Load Zone</dt>
+              <dd>{loadZoneMeta.label}</dd>
+            </div>
+            <div>
+              <dt>Illustrative ROM</dt>
+              <dd className="mono">
+                {formatCurrency(estimate.budgetLowUsd)} -{" "}
+                {formatCurrency(estimate.budgetHighUsd)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

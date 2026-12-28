@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { ActiveTab } from "../types/trussline";
+import { BRAND } from "../config/brand";
 
 interface AboutGuideProps {
   onNavigate: (tab: ActiveTab) => void;
@@ -7,32 +8,32 @@ interface AboutGuideProps {
 
 const GITHUB_URL = "https://github.com/IAmM3ta/trussline";
 const MORPHOS_URL = "https://m0rphos.vercel.app";
-const SHORTCODE = '[trussline_configurator preset="canopy" crm="hubspot"]';
+const SHORTCODE = `[${BRAND.shortcodeName} preset="canopy"]`;
 
 const PIPELINE = [
   {
     step: "01",
     title: "Parametric 3D Spec",
-    body: "Real-time Three.js geometry and PBR finishes respond to every slider. Each configuration resolves to a generated spec code, an engineering estimate, and an illustrative budget range.",
+    body: "Procedural Three.js geometry and PBR finishes update as sliders move. Each configuration generates a spec code, a heuristic material estimate, and an illustrative ROM budget range.",
     tags: ["Three.js", "PBR", "Spec code"],
   },
   {
     step: "02",
     title: "Attribution Capture",
-    body: "Live URL UTM parameters, the Google Ads click ID (GCLID), and the referrer are read on arrival and kept attached to the 3D spec through to submission.",
-    tags: ["utm_*", "gclid", "Referrer"],
+    body: "URL UTM parameters, click IDs (GCLID, FBCLID, MSCLKID), and document.referrer are read on arrival and persisted in sessionStorage so attribution survives tab switches and page reloads.",
+    tags: ["utm_*", "gclid", "sessionStorage"],
   },
   {
     step: "03",
-    title: "Deterministic Lead Scoring",
-    body: "A transparent 0–100 score across five weighted factors sorts each request into Hot, Warm, or Nurture. Thresholds and weights are injectable per client.",
-    tags: ["0–100", "5 factors", "Injectable"],
+    title: "Configurable Lead Scoring",
+    body: "A transparent 0-100 heuristic score across five weighted factors classifies each request as Hot, Warm, or Nurture. Thresholds, budget tiers, and factor weights are injectable per client.",
+    tags: ["0-100", "5 factors", "Injectable"],
   },
   {
     step: "04",
-    title: "Pluggable CRM Dispatch",
-    body: "The scored lead is normalized into HubSpot v3, Salesforce REST, or custom webhook JSON and forwarded server-side through the WordPress REST proxy.",
-    tags: ["HubSpot", "Salesforce", "Webhook"],
+    title: "CRM Payload & WP Dispatch",
+    body: "In this standalone demo, CRM payloads are previewed locally in the browser and saved in localStorage. Inside WordPress, the plugin posts quotes to /wp-json/trussline/v1/leads for server-side dispatch.",
+    tags: ["HubSpot", "Salesforce", "WP REST"],
   },
 ] as const;
 
@@ -47,18 +48,18 @@ const SCORE_FACTORS = [
 const DEPLOY_STEPS = [
   {
     n: "1",
-    title: "Upload & activate",
-    body: "Upload the wordpress-plugin/trussline/ folder as a plugin and activate it. It registers its own shortcode, REST route, and settings page, independent of the active theme.",
+    title: "Build & upload the plugin",
+    body: "Run npm run package:wp (or upload wordpress-plugin/trussline/ with compiled assets/) into wp-content/plugins/ and activate it. All CSS is scoped under .trussline-app so host themes stay intact.",
   },
   {
     n: "2",
-    title: "Configure the CRM",
-    body: "Open Settings → Trussline, choose the default CRM adapter (HubSpot, Salesforce, or Webhook), set the webhook URL or API token, and pick the default product preset.",
+    title: "Configure CRM settings",
+    body: "Open Settings -> Trussline in wp-admin, choose the active CRM adapter (HubSpot, Salesforce, or Webhook), enter the endpoint or API token, and pick the default product preset.",
   },
   {
     n: "3",
-    title: "Embed the shortcode",
-    body: "Paste the shortcode into any page or post. Override the preset and CRM per page with the preset and crm attributes.",
+    title: "Embed one or more shortcodes",
+    body: "Paste the shortcode into any page or post. Multiple shortcodes on one page mount independently, each reading its own data-preset attribute while sharing the admin-configured CRM route.",
   },
 ] as const;
 
@@ -116,17 +117,19 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
         {/* Hero */}
         <section className="about-hero">
           <p className="about-eyebrow mono">
-            Technical Monograph · Architecture &amp; Deployment
+            Architecture &amp; Deployment Guide
           </p>
           <h1 className="about-headline">
             Parametric 3D quoting built for B2B WordPress teams.
           </h1>
           <p className="about-thesis">
-            Architectural and manufacturing buyers arrive from paid search with
-            a project in mind, then meet a photo gallery and a blank contact
-            form that asks them to describe it. Trussline replaces that dead end
-            with a live 3D specification, an instant ballpark estimate, and a
-            scored, attributed lead delivered straight to the CRM.
+            Architectural and manufacturing buyers often arrive from paid search
+            with a specific structure in mind, then hit a static photo gallery
+            and a blank contact form. {BRAND.name} pairs a live 3D configurator
+            with an illustrative ROM budget range, session-persisted campaign
+            attribution, and a scoped WordPress shortcode plugin. In this public
+            demo, quote submissions stay in your browser; in WordPress, they
+            post to the plugin REST endpoint.
           </p>
           <div className="about-cta-row">
             <button
@@ -134,7 +137,7 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
               className="about-btn about-btn-primary"
               onClick={() => onNavigate("configure")}
             >
-              Launch 3D Configurator <span aria-hidden="true">→</span>
+              Launch 3D Configurator <span aria-hidden="true">-&gt;</span>
             </button>
             <a
               className="about-btn about-btn-secondary"
@@ -148,19 +151,19 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
           <dl className="about-meta-strip">
             <div>
               <dt className="mono">Frontend</dt>
-              <dd>React · TypeScript · Three.js</dd>
+              <dd>React, TypeScript, Three.js</dd>
             </div>
             <div>
               <dt className="mono">CMS</dt>
-              <dd>WordPress shortcode plugin</dd>
+              <dd>WordPress shortcode plugin (P0 runtime)</dd>
             </div>
             <div>
               <dt className="mono">CRM</dt>
-              <dd>HubSpot · Salesforce · Webhook</dd>
+              <dd>HubSpot, Salesforce, Webhook adapters</dd>
             </div>
             <div>
-              <dt className="mono">Design</dt>
-              <dd>Object-oriented, registry-based</dd>
+              <dt className="mono">License</dt>
+              <dd>MIT (open-core repository)</dd>
             </div>
           </dl>
         </section>
@@ -173,9 +176,8 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
               End-to-end pipeline
             </h2>
             <p className="about-section-lede">
-              One continuous record from the first slider movement to the CRM
-              inbox. The spec, the campaign source, and the score travel
-              together.
+              The 3D specification, campaign attribution, and lead score stay
+              bundled together from the configurator through quote submission.
             </p>
           </div>
 
@@ -186,7 +188,7 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
                   <span className="pipeline-step mono">{stage.step}</span>
                   {i < PIPELINE.length - 1 && (
                     <span className="pipeline-arrow" aria-hidden="true">
-                      →
+                      -&gt;
                     </span>
                   )}
                 </div>
@@ -205,12 +207,20 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
 
           <div className="score-strip">
             <div className="score-strip-label">
-              <span className="mono">Lead score · 100 pts</span>
-              <span>Hot ≥ 75 · Warm ≥ 50 · Nurture &lt; 50</span>
+              <span className="mono">Lead score: 100 pts</span>
+              <span>Hot &gt;= 75 · Warm &gt;= 50 · Nurture &lt; 50</span>
             </div>
-            <div className="score-bars" role="img" aria-label="Lead score factor weights">
+            <div
+              className="score-bars"
+              role="img"
+              aria-label="Lead score factor weights"
+            >
               {SCORE_FACTORS.map((f) => (
-                <div key={f.label} className="score-bar-cell" style={{ flexGrow: f.max }}>
+                <div
+                  key={f.label}
+                  className="score-bar-cell"
+                  style={{ flexGrow: f.max }}
+                >
                   <div className="score-bar-fill" />
                   <span className="score-bar-name">
                     <span className="score-bar-long">{f.label}</span>
@@ -233,7 +243,7 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
             <p className="about-section-lede">
               Products, CRMs, and scoring rules sit behind abstract contracts
               and registries. A studio selling shelving, signage, awnings, or
-              machinery swaps the modules; the core stays the same.
+              machinery swaps the modules while keeping the core intact.
             </p>
           </div>
 
@@ -246,13 +256,13 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
                 </h3>
               </div>
               <p className="arch-body">
-                Canopy, Curtain Wall, and Pavilion are self-contained classes.
-                Each owns its labels, dimension bounds, pricing rates,{" "}
-                <code>estimate()</code> logic, and <code>buildGeometry()</code>{" "}
-                Three.js output. The viewport and configuration panel read
-                whatever the registry lists, so adding shelving, signage,
-                awnings, or machinery means registering one new class, with no
-                edits to the 3D viewport or UI shell.
+                Canopy, Curtain Wall, and Pavilion are self-contained classes
+                inheriting default dimension bounds from{" "}
+                <code>BaseProductModule</code> (overrideable per subclass), with
+                their own pricing rates, <code>estimate()</code> logic, and{" "}
+                <code>buildGeometry()</code> Three.js output. The viewport and
+                configuration panel query <code>ProductRegistry</code>{" "}
+                dynamically so new product lines plug in cleanly.
               </p>
               <div className="code-block">
                 <div className="code-block-bar">
@@ -261,15 +271,18 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
                 </div>
                 <pre className="mono">
                   <code>
-                    <K>class</K> <F>ShelvingModule</F> <K>extends</K> BaseProductModule{"{"}
+                    <K>class</K> <F>ShelvingModule</F> <K>extends</K>{" "}
+                    BaseProductModule {"{"}
                     {"\n"}  <K>readonly</K> id = <S>"shelving"</S>;
                     {"\n"}  <K>readonly</K> label = <S>"Modular Shelving"</S>;
                     {"\n"}  <K>readonly</K> specPrefix = <S>"SHELF"</S>;
-                    {"\n"}  <C>{"// …rates, bounds, estimate(), buildGeometry()"}</C>
+                    {"\n"}  <C>{"// rates, bounds, estimate(), buildGeometry()"}</C>
                     {"\n"}{"}"}
                     {"\n"}
-                    {"\n"}<C>{"// Register it — viewport & UI unchanged"}</C>
-                    {"\n"}productRegistry.<F>register</F>(<K>new</K> <F>ShelvingModule</F>());
+                    {"\n"}
+                    <C>{"// Register it: viewport and UI read from registry"}</C>
+                    {"\n"}productRegistry.<F>register</F>(<K>new</K>{" "}
+                    <F>ShelvingModule</F>());
                   </code>
                 </pre>
               </div>
@@ -290,11 +303,9 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
               <p className="arch-body">
                 Each adapter is a swappable payload transformer.{" "}
                 <code>HubSpotAdapter</code>, <code>SalesforceAdapter</code>, and{" "}
-                <code>WebhookAdapter</code> turn the same lead record into
+                <code>WebhookAdapter</code> format the same lead record into
                 HubSpot v3 properties, a Salesforce REST body, or generic
-                webhook JSON. A new CRM or ERP endpoint is one subclass and one{" "}
-                <code>register()</code> call; the quote form and scoring logic
-                never change.
+                webhook JSON.
               </p>
               <ul className="arch-list">
                 <li>
@@ -320,34 +331,34 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
                 </h3>
               </div>
               <p className="arch-body">
-                A theme-independent plugin composed of single-responsibility
-                classes. Assets are registered up front and enqueued only on
-                pages where the shortcode renders.
+                A theme-independent plugin with compiled ES module assets,
+                scoped CSS, and multi-instance shortcode mounting. Assets
+                enqueue only on pages where the shortcode renders.
               </p>
               <ul className="arch-list arch-list-stack">
                 <li>
                   <span className="mono">Trussline_Plugin</span>
-                  <span>Boots the plugin, registers the shortcode</span>
+                  <span>Boots plugin, enqueues module assets, mounts shortcodes</span>
                 </li>
                 <li>
                   <span className="mono">Trussline_Rest_Controller</span>
                   <span>
-                    <span className="mono">POST /wp-json/trussline/v1/leads</span>, nonce check, sanitization
+                    <span className="mono">POST {BRAND.restLeadsPath}</span>, nonce check, admin-locked CRM routing
                   </span>
                 </li>
                 <li>
                   <span className="mono">Trussline_Lead_Scorer</span>
-                  <span>Server-side 0–100 PHP scoring</span>
+                  <span>Server-side 0-100 PHP scoring</span>
                 </li>
                 <li>
                   <span className="mono">Trussline_Crm_Adapter_Interface</span>
                   <span>
-                    Extended through the <span className="mono">trussline_crm_adapters</span> filter
+                    HTTP 2xx verified via <span className="mono">wp_safe_remote_post()</span>
                   </span>
                 </li>
                 <li>
                   <span className="mono">Trussline_Admin_Settings</span>
-                  <span>Settings → Trussline</span>
+                  <span>Settings -&gt; Trussline</span>
                 </li>
               </ul>
             </article>
@@ -362,8 +373,8 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
               Deployment &amp; shortcode quickstart
             </h2>
             <p className="about-section-lede">
-              Three steps from plugin folder to an embedded configurator on a
-              client page.
+              Build the WordPress bundle, configure your CRM endpoint, and drop
+              the shortcode into any page.
             </p>
           </div>
 
@@ -383,10 +394,12 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
               <CopyButton text={SHORTCODE} label="Copy" />
             </div>
             <p className="deploy-footnote">
-              Leads post to the WordPress REST route, which verifies the nonce,
-              sanitizes input, scores the lead, and dispatches it through{" "}
-              <code>wp_remote_post()</code> so CRM credentials stay on the
-              server.
+              P0 runtime ships compiled assets, scoped CSS, multi-instance
+              mounting, and live REST dispatch via{" "}
+              <code>wp_safe_remote_post()</code> with HTTP 2xx checks. Planned
+              P1 hardening adds local WordPress database lead persistence,
+              rate-limiting/honeypot spam controls, HubSpot contact upsert, and
+              Salesforce OAuth token refresh.
             </p>
           </div>
         </section>
@@ -396,7 +409,7 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
           <div>
             <p className="about-eyebrow mono">Try it</p>
             <h2 className="about-closing-title">
-              Configure a structure, then follow the lead into the CRM.
+              Configure a structure, then inspect the local CRM payload preview.
             </h2>
           </div>
           <div className="about-cta-row">
@@ -405,14 +418,14 @@ export const AboutGuide: React.FC<AboutGuideProps> = ({ onNavigate }) => {
               className="about-btn about-btn-primary"
               onClick={() => onNavigate("configure")}
             >
-              Launch 3D Configurator <span aria-hidden="true">→</span>
+              Launch 3D Configurator <span aria-hidden="true">-&gt;</span>
             </button>
             <button
               type="button"
               className="about-btn about-btn-secondary"
               onClick={() => onNavigate("crm")}
             >
-              Open CRM &amp; WP <span aria-hidden="true">→</span>
+              Open CRM &amp; WP <span aria-hidden="true">-&gt;</span>
             </button>
           </div>
         </section>

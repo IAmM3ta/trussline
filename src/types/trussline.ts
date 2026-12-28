@@ -10,6 +10,8 @@ export type CameraPreset = "three-quarter" | "front" | "top";
 
 export type ActiveTab = "configure" | "quote" | "crm" | "about";
 
+export type AppMode = "standalone" | "wordpress";
+
 export type ProjectTimeline =
   | "immediate"
   | "3-6-months"
@@ -17,6 +19,31 @@ export type ProjectTimeline =
   | "budgeting";
 
 export type CampaignPresetId = "google-ads" | "linkedin" | "organic" | "direct";
+
+export interface WpRuntimeConfig {
+  restUrl: string;
+  nonce: string;
+  defaultPreset?: StructureType;
+  defaultCrm?: string;
+  mode?: AppMode;
+}
+
+export interface AppMountProps {
+  mode?: AppMode;
+  initialPreset?: StructureType;
+  title?: string;
+  accentColor?: string;
+  wpConfig?: WpRuntimeConfig;
+}
+
+export interface SubmitLeadResult {
+  ok: boolean;
+  mode: "wordpress" | "simulated";
+  leadId: string;
+  statusCode?: number;
+  dispatchMode?: string;
+  error?: string;
+}
 
 export interface StructureConfig {
   structure: StructureType;
@@ -50,6 +77,7 @@ export interface AttributionData {
   term: string;
   content: string;
   gclid: string;
+  referrer?: string;
   landingPath: string;
   capturedAtIso: string;
 }

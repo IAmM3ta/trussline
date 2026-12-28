@@ -1,36 +1,47 @@
-import React, { useState } from "react";
-import { Check, Code2, Copy, Download, Layers } from "lucide-react";
-import type { CrmLeadRecord } from "../types/trussline";
+import React, { useMemo, useState } from "react";
+import { Check, Code2, Copy, Download, RotateCcw, Webhook } from "lucide-react";
+import type { CrmLeadRecord, StructureType } from "../types/trussline";
 import { exportLeadsToCsv } from "../lib/leadScoring";
 import { formatCurrency } from "../lib/estimator";
 import { crmAdapterRegistry } from "../crm/CrmAdapterRegistry";
+import { BRAND } from "../config/brand";
 
 interface CrmWordPressPanelProps {
   leads: CrmLeadRecord[];
   selectedLeadId: string;
-  onSelectLead: (id: string) => void;
   justSubmittedId: string | null;
+  activeStructure: StructureType;
+  hasCustomLeads: boolean;
+  onSelectLead: (id: string) => void;
+  onResetLeads: () => void;
 }
 
 export const CrmWordPressPanel: React.FC<CrmWordPressPanelProps> = ({
   leads,
   selectedLeadId,
-  onSelectLead,
   justSubmittedId,
+  activeStructure,
+  hasCustomLeads,
+  onSelectLead,
+  onResetLeads,
 }) => {
-  const adapters = crmAdapterRegistry.list();
+  const adapters = useMemo(() => crmAdapterRegistry.list(), []);
   const [adapterId, setAdapterId] = useState<string>(
-    adapters[0]?.id ?? "hubspot"
+    () => adapters[0]?.id ?? "hubspot"
   );
   const [copiedPayload, setCopiedPayload] = useState(false);
   const [copiedShortcode, setCopiedShortcode] = useState(false);
 
   const selectedLead =
-    leads.find((l) => l.id === selectedLeadId) ?? leads[0];
+    leads.find((l) => l.id === selectedLeadId) ?? leads[0] ?? null;
   const activeAdapter = crmAdapterRegistry.get(adapterId);
-  const payloadJson = selectedLead ? activeAdapter.formatJson(selectedLead) : "";
 
-  const shortcodeSnippet = `[trussline_configurator preset="${selectedLead?.config.structure ?? "canopy"}" crm="${activeAdapter.id}"]`;
+  const payloadJson = useMemo(() => {
+    if (!selectedLead) return "{}";
+    return JSON.stringify(activeAdapter.buildPayload(selectedLead), null, 2);
+  }, [selectedLead, activeAdapter]);
+
+  const shortcodeSnippet = `[${BRAND.shortcodeName} preset="${activeStructure}"]`;
 
   const handleCopyPayload = async () => {
     try {
@@ -38,7 +49,7 @@ export const CrmWordPressPanel: React.FC<CrmWordPressPanelProps> = ({
       setCopiedPayload(true);
       setTimeout(() => setCopiedPayload(false), 1800);
     } catch {
-      // Clipboard may be unavailable in restricted contexts
+      // Clipboard unavailable in restricted contexts
     }
   };
 
@@ -48,7 +59,7 @@ export const CrmWordPressPanel: React.FC<CrmWordPressPanelProps> = ({
       setCopiedShortcode(true);
       setTimeout(() => setCopiedShortcode(false), 1800);
     } catch {
-      // Ignore
+      // Clipboard unavailable in restricted contexts
     }
   };
 
@@ -56,42 +67,51 @@ export const CrmWordPressPanel: React.FC<CrmWordPressPanelProps> = ({
     const csv = exportLeadsToCsv(leads);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `trussline-leads-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${BRAND.slug}-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
     <div className="panel-stack">
-      {justSubmittedId && (
-        <div className="confirm-banner" role="status">
-          <strong>Lead {justSubmittedId} scored &amp; queued.</strong>{" "}
-          Inspect the deterministic breakdown and CRM adapter payload below.
-        </div>
-      )}
-
-      {/* 1. Live Lead Queue */}
+      {/* 1. Captured Leads List */}
       <section className="control-card">
         <div className="section-head">
-          <h2 className="section-title">Captured B2B Leads ({leads.length})</h2>
-          <button
-            type="button"
-            className="ghost-btn"
-            onClick={handleExportCsv}
-          >
-            <Download size={13} />
-            <span>Export CSV</span>
-          </button>
+          <h2 className="section-title">Lead Pipeline ({leads.length})</h2>
+          <div className="section-head-actions">
+            {hasCustomLeads && (
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={onResetLeads}
+                title="Reset to default sample leads"
+              >
+                <RotateCcw size={13} />
+                <span>Reset</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={handleExportCsv}
+            >
+              <Download size={13} />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
+
+        <p className="demo-inline-notice">
+          Demo preview: leads are stored in browser localStorage. Pre-loaded
+          entries are fictional samples.
+        </p>
 
         <div className="lead-list">
           {leads.map((lead) => {
-            const active = lead.id === selectedLead?.id;
-            const tierClass = lead.score.tier.toLowerCase();
+            const active = selectedLead?.id === lead.id;
+            const isNew = lead.id === justSubmittedId;
             return (
               <button
                 key={lead.id}
@@ -102,18 +122,24 @@ export const CrmWordPressPanel: React.FC<CrmWordPressPanelProps> = ({
                 <div className="lead-row-main">
                   <div className="lead-row-name">
                     <span>{lead.contact.fullName}</span>
-                    {!lead.isSeeded && <span className="new-pill">New</span>}
+                    {lead.isSeeded && (
+                      <span className="sample-pill">Sample</span>
+                    )}
+                    {isNew && <span className="new-pill">New</span>}
                   </div>
                   <div className="lead-row-sub">
-                    {lead.contact.company} · {lead.attribution.channel}
+                    {lead.contact.company || "No firm listed"} ·{" "}
+                    <span className="mono">{lead.estimate.specCode}</span>
                   </div>
                 </div>
-                <div className="lead-row-score">
-                  <span className={`tier-badge tier-${tierClass}`}>
-                    {lead.score.tier}
+                <div className="lead-row-right">
+                  <span
+                    className={`tier-badge tier-${lead.score.tier.toLowerCase()}`}
+                  >
+                    {lead.score.total} · {lead.score.tier}
                   </span>
-                  <span className="mono lead-score-num">
-                    {lead.score.total}
+                  <span className="lead-row-channel">
+                    {lead.attribution.channel}
                   </span>
                 </div>
               </button>
@@ -122,62 +148,63 @@ export const CrmWordPressPanel: React.FC<CrmWordPressPanelProps> = ({
         </div>
       </section>
 
-      {/* 2. Deterministic 0-100 Score Breakdown */}
+      {/* 2. Deterministic Score Breakdown */}
       {selectedLead && (
         <section className="control-card">
-          <div className="score-header">
-            <div>
-              <span className="estimate-eyebrow">Deterministic Lead Score</span>
-              <div className="score-title-row">
-                <span className="mono score-big">{selectedLead.score.total}</span>
-                <span className="score-denom mono">/ 100</span>
-                <span
-                  className={`tier-badge tier-${selectedLead.score.tier.toLowerCase()}`}
-                >
-                  {selectedLead.score.tier}
-                </span>
-              </div>
-            </div>
-            <div className="score-meta-right mono">
-              <div>{selectedLead.score.emailDomain || "no-domain"}</div>
-              <div>
-                {formatCurrency(selectedLead.estimate.budgetLowUsd)}–
-                {formatCurrency(selectedLead.estimate.budgetHighUsd)}
-              </div>
-            </div>
+          <div className="section-head">
+            <h2 className="section-title">Lead Score Breakdown</h2>
+            <span
+              className={`tier-badge tier-${selectedLead.score.tier.toLowerCase()}`}
+            >
+              {selectedLead.score.total} / 100 · {selectedLead.score.tier}
+            </span>
           </div>
 
-          <div className="factor-list">
-            {selectedLead.score.factors.map((f) => {
-              const pct = Math.round((f.points / f.maxPoints) * 100);
-              return (
-                <div key={f.id} className="factor-item">
-                  <div className="factor-top">
-                    <span>{f.label}</span>
-                    <span className="mono">
-                      {f.points}/{f.maxPoints}
-                    </span>
-                  </div>
-                  <div className="factor-track">
-                    <div
-                      className="factor-fill"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <div className="factor-detail">{f.detail}</div>
+          <div className="score-factors">
+            {selectedLead.score.factors.map((f) => (
+              <div key={f.id} className="score-factor-row">
+                <div className="score-factor-head">
+                  <span className="score-factor-label">{f.label}</span>
+                  <span className="mono score-factor-pts">
+                    {f.points}/{f.maxPoints}
+                  </span>
                 </div>
-              );
-            })}
+                <div className="score-bar-track">
+                  <div
+                    className="score-bar-fill"
+                    style={{ width: `${(f.points / f.maxPoints) * 100}%` }}
+                  />
+                </div>
+                <span className="score-factor-detail">{f.detail}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="lead-detail-strip">
+            <span>
+              ROM:{" "}
+              <strong className="mono">
+                {formatCurrency(selectedLead.estimate.budgetLowUsd)} -{" "}
+                {formatCurrency(selectedLead.estimate.budgetHighUsd)}
+              </strong>
+            </span>
+            <span>
+              Source:{" "}
+              <strong className="mono">
+                {selectedLead.attribution.source}/
+                {selectedLead.attribution.medium}
+              </strong>
+            </span>
           </div>
         </section>
       )}
 
-      {/* 3. Modular CRM Adapter Payload Inspector */}
+      {/* 3. Pluggable CRM Adapter Payload Inspector */}
       {selectedLead && (
         <section className="control-card">
           <div className="section-head">
             <h2 className="section-title">
-              <Layers size={14} className="inline-icon" /> CRM Adapter Payload
+              <Webhook size={14} className="inline-icon" /> CRM Adapter Payload
             </h2>
             <button
               type="button"
@@ -189,15 +216,13 @@ export const CrmWordPressPanel: React.FC<CrmWordPressPanelProps> = ({
             </button>
           </div>
 
-          <div className="adapter-tabs" role="tablist">
+          <div className="adapter-tabs">
             {adapters.map((adapter) => (
               <button
                 key={adapter.id}
                 type="button"
-                role="tab"
-                aria-selected={adapter.id === activeAdapter.id}
                 className={
-                  adapter.id === activeAdapter.id
+                  adapterId === adapter.id
                     ? "adapter-tab active"
                     : "adapter-tab"
                 }
@@ -235,19 +260,20 @@ export const CrmWordPressPanel: React.FC<CrmWordPressPanelProps> = ({
           <li>
             <strong>OOP Plugin Core:</strong>{" "}
             <code className="mono">Trussline_Plugin</code> conditionally enqueues
-            assets only when the shortcode renders.
+            compiled ES module assets only when the shortcode renders, supporting
+            multiple independent instances per page.
           </li>
           <li>
             <strong>REST Endpoint:</strong>{" "}
-            <code className="mono">POST /wp-json/trussline/v1/leads</code> with{" "}
-            <code className="mono">X-WP-Nonce</code> verification &amp; PHP
-            scoring via <code className="mono">Trussline_Lead_Scorer</code>.
+            <code className="mono">POST {BRAND.restLeadsPath}</code> with{" "}
+            <code className="mono">X-WP-Nonce</code> verification and PHP scoring
+            via <code className="mono">Trussline_Lead_Scorer</code>.
           </li>
           <li>
             <strong>Pluggable Adapters:</strong>{" "}
             <code className="mono">Trussline_Crm_Adapter_Interface</code>{" "}
-            dispatches via <code className="mono">wp_remote_post()</code> to
-            HubSpot, Salesforce, or any studio webhook.
+            dispatches via <code className="mono">wp_safe_remote_post()</code>{" "}
+            using the admin-selected adapter and verifies HTTP 2xx responses.
           </li>
         </ul>
       </section>

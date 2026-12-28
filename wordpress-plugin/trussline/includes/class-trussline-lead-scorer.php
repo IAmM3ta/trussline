@@ -30,8 +30,9 @@ class Trussline_Lead_Scorer {
 
 	public function score( array $lead ): array {
 		$email        = strtolower( trim( (string) ( $lead['work_email'] ?? '' ) ) );
+		$valid_email  = (bool) is_email( $email );
 		$parts        = explode( '@', $email );
-		$domain       = count( $parts ) === 2 ? $parts[1] : '';
+		$domain       = ( $valid_email && count( $parts ) === 2 && false !== strpos( $parts[1], '.' ) ) ? $parts[1] : '';
 		$is_corporate = '' !== $domain && ! in_array( $domain, $this->free_domains, true );
 
 		$budget_mid = (int) ( $lead['budget_mid_usd'] ?? 0 );
@@ -56,7 +57,7 @@ class Trussline_Lead_Scorer {
 		$timeline     = (string) ( $lead['timeline'] ?? 'budgeting' );
 		$timeline_pts = $timeline_map[ $timeline ] ?? 5;
 
-		$domain_pts = $is_corporate ? 15 : 5;
+		$domain_pts = '' === $domain ? 0 : ( $is_corporate ? 15 : 5 );
 		if ( strlen( trim( (string) ( $lead['company'] ?? '' ) ) ) >= 3 ) {
 			$domain_pts += 5;
 		}

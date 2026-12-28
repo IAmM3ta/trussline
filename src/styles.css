@@ -1,4 +1,4 @@
-:root {
+.trussline-app {
   --bg-studio: #f6f5f0;
   --bg-viewport: #eae7e0;
   --bg-card: #ffffff;
@@ -18,15 +18,14 @@
   --header-h: 56px;
 }
 
-*,
-*::before,
-*::after {
+.trussline-app,
+.trussline-app *,
+.trussline-app *::before,
+.trussline-app *::after {
   box-sizing: border-box;
 }
 
-html,
-body,
-#root {
+.trussline-app {
   margin: 0;
   padding: 0;
   min-height: 100%;
@@ -43,7 +42,7 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Header — single clean row on mobile and desktop */
+/* Header - single clean row on mobile and desktop */
 .site-header {
   position: sticky;
   top: 0;
@@ -81,7 +80,8 @@ body,
 }
 
 .brand-pill {
-  display: none;
+  display: inline-flex;
+  align-items: center;
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
@@ -145,7 +145,7 @@ body,
   color: #ffffff;
 }
 
-/* Showroom Layout — Mobile first */
+/* Showroom Layout - Mobile first */
 .app-shell {
   display: flex;
   flex-direction: column;
@@ -172,7 +172,7 @@ body,
 .viewport-canvas-host {
   width: 100%;
   height: 100%;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
 }
 
@@ -407,7 +407,7 @@ body,
   color: var(--text-primary);
 }
 
-input[type="range"] {
+.trussline-app input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
@@ -417,13 +417,13 @@ input[type="range"] {
   margin: 0;
 }
 
-input[type="range"]::-webkit-slider-runnable-track {
+.trussline-app input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
   background: var(--border-hairline);
 }
 
-input[type="range"]::-webkit-slider-thumb {
+.trussline-app input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 18px;
@@ -435,13 +435,13 @@ input[type="range"]::-webkit-slider-thumb {
   box-shadow: 0 1px 4px rgba(22, 22, 21, 0.25);
 }
 
-input[type="range"]::-moz-range-track {
+.trussline-app input[type="range"]::-moz-range-track {
   height: 4px;
   border-radius: 999px;
   background: var(--border-hairline);
 }
 
-input[type="range"]::-moz-range-thumb {
+.trussline-app input[type="range"]::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 999px;
@@ -1076,8 +1076,13 @@ input[type="range"]::-moz-range-thumb {
 
 /* Desktop Split Showroom (>= 1024px) */
 @media (min-width: 1024px) {
-  .app-shell {
+  .trussline-app--standalone.app-shell {
     height: 100vh;
+    overflow: hidden;
+  }
+
+  .trussline-app--embed.app-shell {
+    height: 680px;
     overflow: hidden;
   }
 
@@ -1098,6 +1103,10 @@ input[type="range"]::-moz-range-thumb {
     height: calc(100vh - var(--header-h));
     min-height: 0;
     overflow: hidden;
+  }
+
+  .trussline-app--embed .showroom-layout {
+    height: calc(680px - var(--header-h));
   }
 
   .viewport-stage {
@@ -1136,7 +1145,7 @@ input[type="range"]::-moz-range-thumb {
 
 
 /* ============================================================
-   About — editorial technical monograph
+   About - editorial technical monograph
    ============================================================ */
 .app-shell.about-mode {
   height: auto;
@@ -1903,7 +1912,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 @media (min-width: 1024px) {
-  .app-shell.about-mode {
+  .trussline-app--standalone.app-shell.about-mode {
     height: auto;
     min-height: 100vh;
     overflow: visible;
@@ -1955,7 +1964,7 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
-/* About — mobile fixes */
+/* About - mobile fixes */
 .score-bar-short { display: none; }
 
 @media (max-width: 719px) {
@@ -1987,4 +1996,152 @@ input[type="range"]::-moz-range-thumb {
   .about-copy-btn {
     justify-self: start;
   }
+}
+
+/* WordPress Embed Container Polish */
+.trussline-app--embed {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(22, 22, 21, 0.06);
+  margin: 16px 0;
+}
+
+.trussline-app--embed .site-header {
+  position: relative;
+}
+
+/* Clean two-row mobile header so PROTOTYPE pill + all 4 tabs never clip at 390px */
+@media (max-width: 519px) {
+  .trussline-app .site-header {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .trussline-app .brand-cluster {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .trussline-app .header-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .trussline-app .nav-pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    font-size: 11.5px;
+    padding: 6px 8px;
+  }
+}
+
+/* Inline Demo & Feedback Notices */
+.trussline-app .demo-inline-notice {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.trussline-app .section-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trussline-app .sample-pill {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.trussline-app .form-success {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(29, 122, 74, 0.1);
+  border: 1px solid rgba(29, 122, 74, 0.3);
+  color: #165c37;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.trussline-app .form-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* WebGL Unavailable Fallback Card */
+.trussline-app .viewport-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  background: var(--bg-viewport);
+}
+
+.trussline-app .viewport-fallback-card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 22px 24px;
+  box-shadow: 0 10px 30px rgba(22, 22, 21, 0.06);
+}
+
+.trussline-app .viewport-fallback-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent-bronze);
+  margin-bottom: 6px;
+}
+
+.trussline-app .viewport-fallback-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.trussline-app .viewport-fallback-desc {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.trussline-app .viewport-fallback-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.trussline-app .viewport-fallback-grid dt {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.trussline-app .viewport-fallback-grid dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
 }

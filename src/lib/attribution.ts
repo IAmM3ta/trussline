@@ -1,5 +1,8 @@
 import type { AttributionData, CampaignPresetId } from "../types/trussline";
-import { defaultAttributionTracker } from "../engine/AttributionTracker";
+import {
+  defaultAttributionTracker,
+  type StorageLike,
+} from "../engine/AttributionTracker";
 
 export function classifyChannel(
   source: string,
@@ -12,9 +15,38 @@ export function classifyChannel(
 export function parseAttributionFromSearch(
   search: string,
   pathname = "/",
+  nowIso = new Date().toISOString(),
+  referrer = ""
+): AttributionData {
+  return defaultAttributionTracker.parseFromSearch(
+    search,
+    pathname,
+    nowIso,
+    referrer
+  );
+}
+
+export function resolvePersistedAttribution(
+  search: string,
+  pathname = "/",
+  referrer = "",
+  storage?: StorageLike | null,
   nowIso = new Date().toISOString()
 ): AttributionData {
-  return defaultAttributionTracker.parseFromSearch(search, pathname, nowIso);
+  return defaultAttributionTracker.resolveWithPersistence(
+    search,
+    pathname,
+    referrer,
+    storage,
+    nowIso
+  );
+}
+
+export function persistAttribution(
+  data: AttributionData,
+  storage?: StorageLike | null
+): void {
+  defaultAttributionTracker.saveToStorage(data, storage);
 }
 
 export function buildCampaignAttribution(

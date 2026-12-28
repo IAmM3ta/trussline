@@ -7,8 +7,13 @@ import type {
   QuoteContactInput,
   SalesforceRestPayload,
 } from "../types/trussline";
-import { defaultLeadScoringEngine } from "../engine/LeadScoringEngine";
+import {
+  defaultLeadScoringEngine,
+  isValidWorkEmail,
+} from "../engine/LeadScoringEngine";
 import { crmAdapterRegistry } from "../crm/CrmAdapterRegistry";
+
+export { isValidWorkEmail };
 
 export function extractEmailDomain(email: string): string {
   return defaultLeadScoringEngine.extractEmailDomain(email);

@@ -27,6 +27,7 @@ class Trussline_Webhook_Adapter implements Trussline_Crm_Adapter_Interface {
 
 		if ( empty( $endpoint ) ) {
 			return array(
+				'ok'         => true,
 				'dispatched' => false,
 				'mode'       => 'dry_run',
 				'adapter'    => $this->get_id(),
@@ -34,7 +35,7 @@ class Trussline_Webhook_Adapter implements Trussline_Crm_Adapter_Interface {
 			);
 		}
 
-		$response = wp_remote_post(
+		$response = wp_safe_remote_post(
 			$endpoint,
 			array(
 				'timeout' => 12,
@@ -43,9 +44,25 @@ class Trussline_Webhook_Adapter implements Trussline_Crm_Adapter_Interface {
 			)
 		);
 
+		if ( is_wp_error( $response ) ) {
+			return array(
+				'ok'          => false,
+				'dispatched'  => false,
+				'status_code' => 0,
+				'error'       => $response->get_error_message(),
+				'adapter'     => $this->get_id(),
+				'payload'     => $payload,
+			);
+		}
+
+		$status_code = (int) wp_remote_retrieve_response_code( $response );
+		$is_2xx      = $status_code >= 200 && $status_code < 300;
+
 		return array(
-			'dispatched'  => ! is_wp_error( $response ),
-			'status_code' => is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response ),
+			'ok'          => $is_2xx,
+			'dispatched'  => $is_2xx,
+			'status_code' => $status_code,
+			'error'       => $is_2xx ? '' : sprintf( 'Webhook endpoint returned HTTP %d.', $status_code ),
 			'adapter'     => $this->get_id(),
 			'payload'     => $payload,
 		);

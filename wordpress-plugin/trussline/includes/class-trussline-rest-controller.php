@@ -62,18 +62,41 @@ class Trussline_Rest_Controller {
 			'utm_medium'     => sanitize_text_field( (string) ( $body['utmMedium'] ?? 'none' ) ),
 			'utm_campaign'   => sanitize_text_field( (string) ( $body['utmCampaign'] ?? '(none)' ) ),
 			'gclid'          => sanitize_text_field( (string) ( $body['gclid'] ?? '' ) ),
+			'referrer'       => esc_url_raw( (string) ( $body['referrer'] ?? '' ) ),
 		);
 
 		if ( empty( $lead['full_name'] ) || ! is_email( $lead['work_email'] ) ) {
-			return new WP_REST_Response( array( 'error' => 'Valid fullName and workEmail are required.' ), 400 );
+			return new WP_REST_Response(
+				array(
+					'ok'    => false,
+					'error' => 'Valid fullName and workEmail are required.',
+				),
+				400
+			);
 		}
 
 		$lead['score'] = $this->scorer->score( $lead );
 
+		// Always use the admin-configured CRM adapter; ignore client-supplied adapter selection.
 		$opts       = $this->settings->get_settings();
-		$adapter_id = sanitize_key( (string) ( $body['crmAdapter'] ?? $opts['crm_adapter'] ) );
+		$adapter_id = sanitize_key( (string) ( $opts['crm_adapter'] ?? 'hubspot' ) );
 		$adapter    = $this->adapters[ $adapter_id ] ?? reset( $this->adapters );
 		$dispatch   = $adapter->dispatch( $lead, $opts );
+
+		$is_dry_run  = isset( $dispatch['mode'] ) && 'dry_run' === $dispatch['mode'];
+		$dispatch_ok = $is_dry_run || ! empty( $dispatch['ok'] );
+
+		if ( ! $dispatch_ok ) {
+			return new WP_REST_Response(
+				array(
+					'ok'       => false,
+					'error'    => (string) ( $dispatch['error'] ?? 'Upstream CRM rejected the lead payload.' ),
+					'score'    => $lead['score'],
+					'dispatch' => $dispatch,
+				),
+				502
+			);
+		}
 
 		return new WP_REST_Response(
 			array(

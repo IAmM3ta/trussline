@@ -40,7 +40,7 @@ class PipedriveAdapter extends CrmAdapter<{ title: string; value: number }> {
 
   buildPayload(lead: CrmLeadRecord) {
     return {
-      title: `${lead.contact.company} — ${lead.estimate.specCode}`,
+      title: `${lead.contact.company} - ${lead.estimate.specCode}`,
       value: lead.estimate.budgetMidUsd,
     };
   }

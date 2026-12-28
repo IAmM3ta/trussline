@@ -59,48 +59,24 @@ export class CurtainWallModule extends BaseProductModule {
     group.add(floorSlab);
 
     const roofSlab = new THREE.Mesh(
-      new THREE.BoxGeometry(W + 0.8, 0.34, wallDepth + 0.55),
+      new THREE.BoxGeometry(W + 0.8, 0.28, wallDepth + 0.5),
       materials.wallMat
     );
-    roofSlab.position.set(0, H + 0.17, -wallDepth / 2 + 0.1);
+    roofSlab.position.set(0, H + 0.34, -wallDepth / 2 + 0.1);
     roofSlab.castShadow = true;
     roofSlab.receiveShadow = true;
     group.add(roofSlab);
 
-    const parapetCap = new THREE.Mesh(
-      new THREE.BoxGeometry(W + 0.88, 0.07, wallDepth + 0.62),
-      materials.frameMat
-    );
-    parapetCap.position.set(0, H + 0.375, -wallDepth / 2 + 0.1);
-    group.add(parapetCap);
-
-    const interiorBack = new THREE.Mesh(
-      new THREE.BoxGeometry(W + 0.4, H, 0.16),
-      materials.wallMat
-    );
-    interiorBack.position.set(0, H / 2, -wallDepth + 0.25);
-    interiorBack.receiveShadow = true;
-    group.add(interiorBack);
-
-    const frontZ = 0.22;
-
+    const frontZ = 0.28;
     for (let i = 0; i <= bays; i++) {
       const x = -W / 2 + i * bayW;
-
       const mullion = new THREE.Mesh(
         new THREE.BoxGeometry(mullionW, H, mullionD),
         materials.frameMat
       );
-      mullion.position.set(x, H / 2 + 0.12, frontZ);
+      mullion.position.set(x, H / 2 + 0.24, frontZ);
       mullion.castShadow = true;
       group.add(mullion);
-
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(mullionW * 0.72, H, 0.045),
-        materials.stainlessMat
-      );
-      cap.position.set(x, H / 2 + 0.12, frontZ + mullionD / 2 + 0.02);
-      group.add(cap);
 
       if (i === 0 || i === bays || i % 2 === 0) {
         const col = new THREE.Mesh(
@@ -120,15 +96,29 @@ export class CurtainWallModule extends BaseProductModule {
       }
     }
 
+    // Match rendered vertical glazing tiers 1:1 with estimate.glassPanelCount.
+    const verticalTiers = config.heightFt >= 15 ? 4 : 3;
     const spandrelLowH = H * 0.22;
-    const visionH = H * 0.56;
     const spandrelTopH = H * 0.22;
-    for (const ty of [
-      0.24,
-      0.24 + spandrelLowH,
-      0.24 + spandrelLowH + visionH,
-      0.24 + H - 0.04,
-    ]) {
+    const visionTotalH = H * 0.56;
+
+    const transomYs =
+      verticalTiers === 4
+        ? [
+            0.24,
+            0.24 + spandrelLowH,
+            0.24 + spandrelLowH + visionTotalH / 2,
+            0.24 + spandrelLowH + visionTotalH,
+            0.24 + H - 0.04,
+          ]
+        : [
+            0.24,
+            0.24 + spandrelLowH,
+            0.24 + spandrelLowH + visionTotalH,
+            0.24 + H - 0.04,
+          ];
+
+    for (const ty of transomYs) {
       const transom = new THREE.Mesh(
         new THREE.BoxGeometry(W + mullionW, 0.075, mullionD * 0.92),
         materials.frameMat
@@ -146,23 +136,57 @@ export class CurtainWallModule extends BaseProductModule {
         new THREE.BoxGeometry(paneW, spandrelLowH - 0.075, 0.032),
         materials.spandrelMat
       );
+      lowSpandrel.name = "glazing-panel";
       lowSpandrel.position.set(cx, 0.24 + spandrelLowH / 2, frontZ + 0.04);
       group.add(lowSpandrel);
 
-      const vision = new THREE.Mesh(
-        new THREE.BoxGeometry(paneW, visionH - 0.075, 0.028),
-        materials.glassMat
-      );
-      vision.position.set(cx, 0.24 + spandrelLowH + visionH / 2, frontZ + 0.04);
-      group.add(vision);
+      if (verticalTiers === 4) {
+        const halfVisionH = visionTotalH / 2;
+        const lowerVision = new THREE.Mesh(
+          new THREE.BoxGeometry(paneW, halfVisionH - 0.075, 0.028),
+          materials.glassMat
+        );
+        lowerVision.name = "glazing-panel";
+        lowerVision.position.set(
+          cx,
+          0.24 + spandrelLowH + halfVisionH / 2,
+          frontZ + 0.04
+        );
+        group.add(lowerVision);
+
+        const upperVision = new THREE.Mesh(
+          new THREE.BoxGeometry(paneW, halfVisionH - 0.075, 0.028),
+          materials.glassMat
+        );
+        upperVision.name = "glazing-panel";
+        upperVision.position.set(
+          cx,
+          0.24 + spandrelLowH + halfVisionH + halfVisionH / 2,
+          frontZ + 0.04
+        );
+        group.add(upperVision);
+      } else {
+        const vision = new THREE.Mesh(
+          new THREE.BoxGeometry(paneW, visionTotalH - 0.075, 0.028),
+          materials.glassMat
+        );
+        vision.name = "glazing-panel";
+        vision.position.set(
+          cx,
+          0.24 + spandrelLowH + visionTotalH / 2,
+          frontZ + 0.04
+        );
+        group.add(vision);
+      }
 
       const topSpandrel = new THREE.Mesh(
         new THREE.BoxGeometry(paneW, spandrelTopH - 0.085, 0.032),
         materials.spandrelMat
       );
+      topSpandrel.name = "glazing-panel";
       topSpandrel.position.set(
         cx,
-        0.24 + spandrelLowH + visionH + spandrelTopH / 2,
+        0.24 + spandrelLowH + visionTotalH + spandrelTopH / 2,
         frontZ + 0.04
       );
       group.add(topSpandrel);
